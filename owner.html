@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner Dashboard — Rama Emitra Service</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#f2f5f7;color:#17303a}
+  header{background:#0b5563;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+  header h1{margin:0;font-size:20px}
+  main{max-width:1000px;margin:0 auto;padding:16px}
+  .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .tabs button{background:#fff;color:#0b5563;border:1px solid #c9d6dd;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer}
+  .tabs button.on{background:#0b5563;color:#fff}
+  button{cursor:pointer;border:0;border-radius:9px;padding:9px 13px;font-weight:700;font-size:13px}
+  .btn{background:#0b5563;color:#fff}.green{background:#12805c;color:#fff}.red{background:#fdecec;color:#b3261e}
+  .grey{background:#e3eef2;color:#0b5563}.orange{background:#fff3e0;color:#b26a00}
+  input{padding:10px;border:1px solid #c9d6dd;border-radius:9px;font-size:15px;width:100%}
+  label{font-size:12px;font-weight:700;color:#5b7280;display:block;margin:10px 0 3px}
+  .order{border:1px solid #e0e9ee;border-radius:12px;padding:14px;margin-bottom:12px}
+  .order .head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .token{font-size:20px;font-weight:900;color:#0b5563}
+  .badge{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:800}
+  .b-new{background:#fff3e0;color:#b26a00}.b-approved{background:#e3f2fd;color:#1565c0}
+  .b-printed{background:#e6f4ea;color:#12805c}.b-cancelled{background:#fdecec;color:#b3261e}
+  .b-paid{background:#e6f4ea;color:#12805c}.b-pending{background:#fff3e0;color:#b26a00}
+  .meta{font-size:13px;color:#41565f;margin:6px 0;line-height:1.6}
+  .items{font-size:13px;margin:8px 0;padding-left:18px;line-height:1.7}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .stat{background:#eef5f7;border-radius:12px;padding:14px}.stat b{font-size:24px;display:block}
+  .stat span{font-size:12px;color:#5b7280;font-weight:700}
+  .hidden{display:none}.err{color:#b3261e;font-size:14px;margin-top:8px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:8px;border-bottom:1px solid #e0e9ee;text-align:left}
+  .pwd{background:#fff8e1;border:1px dashed #d9a400;padding:8px 10px;border-radius:9px;font-size:13px;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🖨️ <span id="shopName">Rama Emitra Service</span> — Owner Dashboard</h1>
+  <button class="grey hidden" id="logoutBtn" onclick="logout()">Logout</button>
+</header>
+<main>
+  <section class="card" id="loginCard" style="max-width:420px;margin:40px auto">
+    <h2>Owner Login</h2>
+    <label>Password</label>
+    <input type="password" id="pwd" placeholder="Owner password" onkeydown="if(event.key==='Enter')login()">
+    <button class="btn" style="width:100%;margin-top:14px;padding:13px" onclick="login()">Login Karein</button>
+    <div class="err" id="loginErr"></div>
+  </section>
+
+  <div id="dash" class="hidden">
+    <div class="tabs">
+      <button data-tab="queue" class="on">Print Queue</button>
+      <button data-tab="daybook">Daybook</button>
+      <button data-tab="qr">Counter QR</button>
+      <button data-tab="settings">Settings</button>
+      <button class="grey" onclick="loadOrders()">↻ Refresh</button>
+    </div>
+
+    <section id="tab-queue">
+      <div id="orders"></div>
+      <p id="noOrders" class="hidden" style="text-align:center;color:#5b7280;padding:30px">
+        Abhi koi order nahi hai. Customer QR scan karke order karega to yaha dikhega.</p>
+    </section>
+
+    <section id="tab-daybook" class="hidden">
+      <div class="stats" id="dayStats"></div>
+      <div class="card" style="margin-top:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">Aaj ke Order</h3>
+          <a href="/api/owner/daybook.csv"><button class="btn">CSV Download</button></a>
+        </div>
+        <div style="overflow-x:auto"><table id="dayTable"></table></div>
+      </div>
+    </section>
+
+    <section id="tab-qr" class="hidden">
+      <div class="card" style="text-align:center">
+        <h3>Counter QR Poster</h3>
+        <p style="color:#5b7280;font-size:13px">Ye QR print karke counter par lagayein. Customer scan karke order karega.</p>
+        <img id="qrImg" alt="QR Code" style="width:260px;max-width:80%">
+        <p id="qrUrl" style="font-weight:700;word-break:break-all"></p>
+        <a href="/owner/qr" target="_blank"><button class="green" style="padding:12px 20px">Poster Print Karein</button></a>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="hidden">
+      <div class="card">
+        <h3>Dukaan Settings</h3>
+        <div class="grid2">
+          <div><label>Dukaan ka Naam</label><input id="setShop"></div>
+          <div><label>UPI ID</label><input id="setUpi" placeholder="yourshop@upi"></div>
+        </div>
+        <h4>Rate (₹)</h4>
+        <div class="grid2">
+          <div><label>Black-White / page</label><input type="number" id="rBw"></div>
+          <div><label>Colour / page</label><input type="number" id="rColour"></div>
+          <div><label>Photo Sheet (8 photo)</label><input type="number" id="rPhoto"></div>
+          <div><label>Passport Photo A4 Sheet</label><input type="number" id="rPassport"></div>
+          <div><label>ID Card Print</label><input type="number" id="rId"></div>
+          <div><label>Resume</label><input type="number" id="rResume"></div>
+        </div>
+        <button class="green" style="margin-top:16px;padding:12px 22px" onclick="saveSettings()">Settings Save Karein</button>
+        <span id="setMsg" style="margin-left:10px;font-weight:700;color:#12805c"></span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+let orders=[], settings=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function checkLogin(){
+  const r=await fetch('/api/owner/me').then(x=>x.json()).catch(()=>({owner:false}));
+  if(r.owner) showDash();
+}
+async function login(){
+  const res=await fetch('/api/owner/login',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({password:$('pwd').value})});
+  if(res.ok) showDash(); else $('loginErr').textContent='Galat password, dobara try karein.';
+}
+async function logout(){ await fetch('/api/owner/logout',{method:'POST'}); location.reload(); }
+function showDash(){
+  $('loginCard').classList.add('hidden'); $('dash').classList.remove('hidden');
+  $('logoutBtn').classList.remove('hidden');
+  loadSettings(); loadOrders();
+  setInterval(loadOrders, 15000); // queue apne aap refresh
+}
+document.querySelectorAll('.tabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tabs button[data-tab]').forEach(x=>x.classList.toggle('on',x===b));
+  ['queue','daybook','qr','settings'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
+  if(b.dataset.tab==='qr') loadQr();
+  if(b.dataset.tab==='daybook') renderDaybook();
+}));
+
+async function loadSettings(){
+  settings=await fetch('/api/settings').then(r=>r.json());
+  $('shopName').textContent=settings.shopName;
+  $('setShop').value=settings.shopName; $('setUpi').value=settings.upiId;
+  $('rBw').value=settings.rates.bw; $('rColour').value=settings.rates.colour;
+  $('rPhoto').value=settings.rates.photoSheet; $('rPassport').value=settings.rates.passportSheet;
+  $('rId').value=settings.rates.idCard; $('rResume').value=settings.rates.resume;
+}
+async function saveSettings(){
+  const body={shopName:$('setShop').value, upiId:$('setUpi').value, rates:{
+    bw:+$('rBw').value, colour:+$('rColour').value, photoSheet:+$('rPhoto').value,
+    passportSheet:+$('rPassport').value, idCard:+$('rId').value, resume:+$('rResume').value}};
+  const res=await fetch('/api/owner/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  $('setMsg').textContent=res.ok?'✅ Save ho gaya':'❌ Save nahi hua';
+  if(res.ok) loadSettings();
+}
+
+async function loadOrders(){
+  const res=await fetch('/api/owner/orders');
+  if(!res.ok) return;
+  orders=(await res.json()).orders;
+  renderOrders(); renderDaybook();
+}
+function itemLine(o,it,idx){
+  let d=esc(it.label||it.category);
+  if(it.category==='document') d+=` — ${it.colorMode==='colour'?'Colour':'B/W'}, ${it.pages} page × ${it.copies} copy`;
+  else if(it.qty>1) d+=` × ${it.qty}`;
+  d+=` — ₹${it.amount}`;
+  if(it.file) d+=` &nbsp;<a href="/api/owner/orders/${o.id}/files/${idx}" target="_blank"><button class="grey">File Kholein / Print</button></a>`;
+  return `<li>${d}</li>`;
+}
+function renderOrders(){
+  $('noOrders').classList.toggle('hidden', orders.length>0);
+  $('orders').innerHTML=orders.map(o=>{
+    const time=new Date(o.createdAt).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+    const done=o.status==='printed'||o.status==='cancelled';
+    return `<div class="order" style="${done?'opacity:.65':''}">
+      <div class="head">
+        <div><span class="token">${esc(o.token)}</span>
+          <span class="badge b-${o.status}">${o.status.toUpperCase()}</span>
+          <span class="badge b-${o.paymentStatus}">${o.paymentMode==='upi'?'UPI':'CASH'} · ${o.paymentStatus==='paid'?'PAID':'PENDING'}</span></div>
+        <div style="font-size:22px;font-weight:900">₹${o.total}</div>
+      </div>
+      <div class="meta">${esc(o.customerName||'Naam nahi diya')}${o.mobile?' · 📞 '+esc(o.mobile):''} · ${time}</div>
+      <ul class="items">${o.items.map((it,i)=>itemLine(o,it,i)).join('')}</ul>
+      ${o.pdfPassword?`<div class="pwd">🔒 PDF Password: <b>${esc(o.pdfPassword)}</b> (print ke baad delete ho jayega)</div>`:''}
+      ${o.resumeData?`<div class="pwd">📝 Resume: <b>${esc(o.resumeData.name)}</b> · ${esc(o.resumeData.mobile||'')} · ${esc(o.resumeData.city||'')}<br>
+        Padhai: ${esc(o.resumeData.education||'-')} | Anubhav: ${esc(o.resumeData.experience||'-')} | Skills: ${esc(o.resumeData.skills||'-')}
+        <br><button class="grey" style="margin-top:6px" onclick='printResume(${JSON.stringify(JSON.stringify(o.resumeData))})'>Resume Print Karein</button></div>`:''}
+      ${done?'':`<div class="actions">
+        <button class="btn" onclick="approvePrint('${o.id}')">✅ Approve &amp; Print</button>
+        <button class="green" onclick="setStatus('${o.id}','printed')">Print Ho Gaya</button>
+        ${o.paymentStatus!=='paid'?`<button class="orange" onclick="setPaid('${o.id}')">Payment Mil Gaya</button>`:''}
+        <button class="red" onclick="if(confirm('Order cancel karein? File delete ho jayegi.'))setStatus('${o.id}','cancelled')">Cancel</button>
+      </div>`}
+    </div>`;
+  }).join('');
+}
+async function setStatus(id,status){
+  await fetch(`/api/owner/orders/${id}/status`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});
+  loadOrders();
+}
+async function setPaid(id){
+  await fetch(`/api/owner/orders/${id}/status`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentStatus:'paid'})});
+  loadOrders();
+}
+async function approvePrint(id){
+  await setStatus(id,'approved');
+  const o=orders.find(x=>x.id===id);
+  if(o) o.items.forEach((it,i)=>{ if(it.file) window.open(`/api/owner/orders/${id}/files/${i}`,'_blank'); });
+  alert('File naye tab me khul gayi hai. Waha Ctrl+P dabakar print nikalein, phir yaha "Print Ho Gaya" dabayein.');
+}
+function printResume(json){
+  const r=JSON.parse(json);
+  const w=window.open('','_blank');
+  w.document.write(`<html><head><title>Resume - ${esc(r.name)}</title>
+    <style>body{font-family:Georgia,serif;max-width:700px;margin:40px auto;padding:0 24px;color:#222}
+    h1{margin:0;font-size:30px}h2{border-bottom:2px solid #0b5563;color:#0b5563;padding-bottom:4px;margin-top:26px;font-size:17px}
+    p{line-height:1.7}</style></head><body>
+    <h1>${esc(r.name)}</h1><p>${esc(r.mobile||'')}${r.city?' · '+esc(r.city):''}</p>
+    ${r.education?`<h2>Education</h2><p>${esc(r.education)}</p>`:''}
+    ${r.experience?`<h2>Experience</h2><p>${esc(r.experience)}</p>`:''}
+    ${r.skills?`<h2>Skills</h2><p>${esc(r.skills)}</p>`:''}
+    <script>window.print()<\/script></body></html>`);
+  w.document.close();
+}
+function renderDaybook(){
+  const today=new Date().toISOString().slice(0,10);
+  const todays=orders.filter(o=>o.createdAt.slice(0,10)===today && o.status!=='cancelled');
+  const cash=todays.filter(o=>o.paymentMode==='counter').reduce((s,o)=>s+o.total,0);
+  const upi=todays.filter(o=>o.paymentMode==='upi').reduce((s,o)=>s+o.total,0);
+  $('dayStats').innerHTML=`
+    <div class="stat"><span>Aaj ke Order</span><b>${todays.length}</b></div>
+    <div class="stat"><span>Cash (Counter)</span><b>₹${cash}</b></div>
+    <div class="stat"><span>UPI</span><b>₹${upi}</b></div>
+    <div class="stat"><span>Kul Aaj</span><b>₹${cash+upi}</b></div>`;
+  $('dayTable').innerHTML='<tr><th>Token</th><th>Customer</th><th>Bill</th><th>Payment</th><th>Status</th></tr>'+
+    todays.map(o=>`<tr><td><b>${esc(o.token)}</b></td><td>${esc(o.customerName||'-')}</td>
+      <td>₹${o.total}</td><td>${o.paymentMode==='upi'?'UPI':'Cash'} (${o.paymentStatus})</td><td>${o.status}</td></tr>`).join('');
+}
+async function loadQr(){
+  const d=await fetch('/api/owner/public-url').then(r=>r.json()).catch(()=>({url:location.origin}));
+  $('qrUrl').textContent=d.url;
+  $('qrImg').src='/api/owner/qr.png?t='+Date.now();
+}
+checkLogin();
+</script>
+</body>
+</html>

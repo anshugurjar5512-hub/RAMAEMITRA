@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counter QR Poster</title>
+<style>
+  body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;margin:0;background:#eef2f4;
+       display:flex;flex-direction:column;align-items:center;padding:24px}
+  .poster{background:#fff;border:4px solid #0b5563;border-radius:24px;padding:36px 44px;text-align:center;max-width:520px}
+  h1{color:#0b5563;margin:0 0 4px;font-size:34px}
+  .tag{font-size:17px;color:#41565f;margin:0 0 18px;line-height:1.5}
+  img{width:320px;max-width:80vw}
+  .scan{font-size:24px;font-weight:900;margin:16px 0 6px}
+  .rates{font-size:15px;line-height:1.9;color:#17303a}
+  .url{font-size:13px;color:#5b7280;word-break:break-all;margin-top:12px}
+  button{background:#12805c;color:#fff;border:0;border-radius:10px;padding:13px 26px;
+         font-size:16px;font-weight:800;cursor:pointer;margin-top:20px}
+  @media print{ body{background:#fff;padding:0} button{display:none} }
+</style>
+</head>
+<body>
+<div class="poster">
+  <h1 id="shopName">Rama Emitra Service</h1>
+  <p class="tag">Document Print • Passport Photo • ID Scan • Resume</p>
+  <img src="/api/owner/qr.png" alt="QR Code">
+  <div class="scan">📱 QR Scan Karke Print Order Karein</div>
+  <div class="rates" id="rates"></div>
+  <div class="url" id="url"></div>
+</div>
+<button onclick="window.print()">🖨️ Poster Print Karein</button>
+<script>
+fetch('/api/settings').then(r=>r.json()).then(s=>{
+  document.getElementById('shopName').textContent=s.shopName;
+  const r=s.rates;
+  document.getElementById('rates').innerHTML=
+    `Black-White ₹${r.bw}/page &nbsp;•&nbsp; Colour ₹${r.colour}/page<br>`+
+    `Photo ₹${r.photoSheet} ki 8 &nbsp;•&nbsp; Passport Sheet ₹${r.passportSheet}<br>`+
+    `ID Card ₹${r.idCard} &nbsp;•&nbsp; Resume ₹${r.resume}`;
+});
+fetch('/api/owner/public-url').then(r=>r.json())
+  .then(d=>document.getElementById('url').textContent=d.url)
+  .catch(()=>{});
+</script>
+</body>
+</html>

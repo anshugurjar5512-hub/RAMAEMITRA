@@ -1,0 +1,5 @@
+node_modules/
+data/orders.json
+data/settings.json
+data/uploads/*
+!data/uploads/.gitkeep

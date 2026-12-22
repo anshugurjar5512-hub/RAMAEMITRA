@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: rama-emitra-print
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: OWNER_PASSWORD
+        sync: false
+      - key: UPI_ID
+        sync: false
+      - key: PUBLIC_URL
+        sync: false

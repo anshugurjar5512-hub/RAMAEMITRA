@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rama Emitra Service — Print Order</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#f2f5f7;color:#17303a}
+  header{background:#0b5563;color:#fff;padding:18px 16px}
+  header h1{margin:0;font-size:22px} header p{margin:4px 0 0;opacity:.9;font-size:13px}
+  .rates{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+  .rates span{background:rgba(255,255,255,.15);padding:5px 9px;border-radius:20px;font-size:12px}
+  main{max-width:640px;margin:0 auto;padding:14px 14px 110px}
+  .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .card h2{margin:0 0 4px;font-size:17px} .card .sub{margin:0 0 12px;font-size:13px;color:#5b7280}
+  label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
+  input,select,textarea{width:100%;padding:11px;border:1px solid #c9d6dd;border-radius:10px;font-size:15px;background:#fff}
+  .row{display:flex;gap:8px} .row>*{flex:1}
+  button{cursor:pointer;border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700}
+  .btn{background:#0b5563;color:#fff;width:100%} .btn2{background:#e3eef2;color:#0b5563}
+  .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
+  .tabs button{flex:0 0 auto;background:#fff;color:#0b5563;border:1px solid #c9d6dd;padding:9px 13px;font-size:13px}
+  .tabs button.on{background:#0b5563;color:#fff}
+  .item{border:1px solid #e0e9ee;border-radius:12px;padding:12px;margin-bottom:10px}
+  .item .top{display:flex;justify-content:space-between;gap:8px;align-items:start}
+  .item .name{font-weight:700;font-size:14px;word-break:break-all}
+  .item .amt{font-weight:800;color:#0b5563;white-space:nowrap}
+  .item .ctl{display:flex;gap:8px;margin-top:10px} .item .ctl>div{flex:1}
+  .item .ctl label{margin:0 0 3px;font-size:11px;color:#5b7280}
+  .item .ctl input,.item .ctl select{padding:8px;font-size:14px}
+  .del{background:#fdecec;color:#b3261e;padding:6px 10px;font-size:12px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px}
+  .grid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:4px;border:1px solid #ddd}
+  .idgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .idgrid img{width:100%;border-radius:6px;border:1px solid #ddd}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #dde6eb;padding:12px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 -2px 10px rgba(0,0,0,.06)}
+  .bar .total{font-size:20px;font-weight:800} .bar .total small{display:block;font-size:11px;color:#5b7280;font-weight:600}
+  .bar button{flex:1;background:#12805c;color:#fff;padding:15px;font-size:16px}
+  .bar button:disabled{background:#9db8c2}
+  .pay{display:flex;gap:8px} .pay label{flex:1;border:1px solid #c9d6dd;border-radius:10px;padding:12px;margin:0;font-weight:600}
+  .pay input{width:auto;margin-right:6px}
+  .note{font-size:12px;color:#5b7280;margin-top:8px;line-height:1.5}
+  .hidden{display:none}
+  #success{text-align:center;padding:30px 16px}
+  #success .token{font-size:44px;font-weight:900;color:#0b5563;letter-spacing:1px;margin:10px 0}
+  .err{background:#fdecec;color:#b3261e;padding:10px 12px;border-radius:10px;font-size:14px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="shopName">Rama Emitra Service</h1>
+  <p>QR scan karo, file bhejo, counter se print le jao — bina line me lage!</p>
+  <div class="rates" id="rateStrip"></div>
+</header>
+<main>
+  <div id="errBox" class="err hidden"></div>
+
+  <div id="orderUI">
+    <div class="tabs" id="tabs">
+      <button data-tab="doc" class="on">📄 Document Print</button>
+      <button data-tab="photo">🖼️ Photo (₹50 ki 8)</button>
+      <button data-tab="passport">🪪 Passport Photo</button>
+      <button data-tab="id">💳 ID Card</button>
+      <button data-tab="resume">📝 Resume</button>
+    </div>
+
+    <section class="card" id="tab-doc">
+      <h2>Document Print</h2>
+      <p class="sub">PDF ya photo chunein (ek saath 10 file tak). Page apne aap gin liye jayenge, galat ho to badal dein.</p>
+      <input type="file" id="docFiles" accept=".pdf,image/jpeg,image/png,image/webp" multiple>
+      <p class="note">Password wala PDF (jaise e-Aadhaar) ho to neeche password bhar dein. Print ke baad file aur password delete ho jayega.</p>
+    </section>
+
+    <section class="card hidden" id="tab-photo">
+      <h2>Photo Print — ₹50 ki 8 photo</h2>
+      <p class="sub">8 photo tak chunein, ek sheet par print hongi. Zyada photo = zyada sheet.</p>
+      <input type="file" id="photoFiles" accept="image/jpeg,image/png,image/webp" multiple>
+      <div class="grid" id="photoPreview"></div>
+      <button class="btn" style="margin-top:12px" onclick="addPhotoSheet()">Sheet Order Me Jodein</button>
+    </section>
+
+    <section class="card hidden" id="tab-passport">
+      <h2>Passport Photo — A4 Sheet ₹100</h2>
+      <p class="sub">Ek saaf photo chunein, A4 sheet par passport size me print hogi.</p>
+      <input type="file" id="passportFile" accept="image/jpeg,image/png,image/webp">
+      <div class="grid" id="passportPreview"></div>
+      <label>Kitni sheet?</label>
+      <input type="number" id="passportQty" value="1" min="1" max="20">
+      <button class="btn" style="margin-top:12px" onclick="addPassport()">Order Me Jodein</button>
+    </section>
+
+    <section class="card hidden" id="tab-id">
+      <h2>ID Card Print — ₹100</h2>
+      <p class="sub">ID ke aage aur peeche ki photo chunein, dono ek A4 page par print honge.</p>
+      <label>ID Aage (Front)</label>
+      <input type="file" id="idFront" accept="image/jpeg,image/png,image/webp">
+      <label>ID Peeche (Back)</label>
+      <input type="file" id="idBack" accept="image/jpeg,image/png,image/webp">
+      <div class="idgrid" id="idPreview"></div>
+      <button class="btn" style="margin-top:12px" onclick="addId()">Order Me Jodein</button>
+    </section>
+
+    <section class="card hidden" id="tab-resume">
+      <h2>Resume Banana — ₹50</h2>
+      <p class="sub">Jaankari bharein, dukaan par saaf resume print milega.</p>
+      <label>Poora Naam *</label><input id="rName" placeholder="Jaise: Ramesh Kumar">
+      <div class="row">
+        <div><label>Mobile</label><input id="rMobile" inputmode="tel"></div>
+        <div><label>Gaon / Sheher</label><input id="rCity"></div>
+      </div>
+      <label>Padhai (Education)</label><input id="rEdu" placeholder="Jaise: 12th Pass, BA">
+      <label>Kaam ka anubhav (Experience)</label><textarea id="rExp" rows="2"></textarea>
+      <label>Skills</label><input id="rSkills" placeholder="Jaise: Computer, Tally, Driving">
+      <button class="btn" style="margin-top:12px" onclick="addResume()">Resume Order Me Jodein</button>
+    </section>
+
+    <section class="card">
+      <h2>Aapka Order</h2>
+      <p class="sub" id="cartEmpty">Abhi kuch nahi joda. Upar se file chunein.</p>
+      <div id="cart"></div>
+    </section>
+
+    <section class="card">
+      <h2>Naam aur Payment</h2>
+      <div class="row">
+        <div><label>Aapka Naam</label><input id="custName" placeholder="Naam"></div>
+        <div><label>Mobile Number</label><input id="custMobile" inputmode="tel" placeholder="10 ank"></div>
+      </div>
+      <div id="pwdWrap" class="hidden">
+        <label>🔒 PDF Password (e-Aadhaar aadi ke liye)</label>
+        <input id="pdfPassword" type="text" autocomplete="off" placeholder="Password yaha likhein">
+        <p class="note">Print hote hi file aur password delete ho jayega.</p>
+      </div>
+      <label>Payment kaise karenge?</label>
+      <div class="pay">
+        <label><input type="radio" name="pay" value="counter" checked>Counter par Cash</label>
+        <label><input type="radio" name="pay" value="upi">UPI</label>
+      </div>
+      <p class="note hidden" id="upiNote"></p>
+    </section>
+  </div>
+
+  <section class="card hidden" id="success">
+    <div style="font-size:40px">✅</div>
+    <h2>Order mil gaya!</h2>
+    <p>Aapka token number hai:</p>
+    <div class="token" id="tokenOut"></div>
+    <p id="successDetail"></p>
+    <p class="note">Counter par token number batayein aur print le jayein.</p>
+    <button class="btn2" onclick="location.reload()">Naya Order</button>
+  </section>
+</main>
+
+<div class="bar" id="bottomBar">
+  <div class="total"><small>Kul Bill</small><span id="totalOut">₹0</span></div>
+  <button id="submitBtn" disabled onclick="submitOrder()">Order Bhejein</button>
+</div>
+
+<script>
+let S = { shopName:'Rama Emitra Service', upiId:'', rates:{bw:10,colour:20,photoSheet:50,passportSheet:100,idCard:100,resume:50} };
+let cart = []; // {category,label,colorMode,pages,copies,qty,charge,file,preview}
+let resumeData = null, lockedPdf = false;
+
+fetch('/api/settings').then(r=>r.json()).then(s=>{
+  S = s;
+  document.getElementById('shopName').textContent = s.shopName;
+  document.title = s.shopName + ' — Print Order';
+  const r = s.rates;
+  document.getElementById('rateStrip').innerHTML =
+    `<span>B/W ₹${r.bw}/page</span><span>Colour ₹${r.colour}/page</span><span>Photo ₹${r.photoSheet} ki 8</span>`+
+    `<span>Passport Sheet ₹${r.passportSheet}</span><span>ID ₹${r.idCard}</span><span>Resume ₹${r.resume}</span>`;
+  render();
+}).catch(()=>render());
+
+document.getElementById('tabs').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['doc','photo','passport','id','resume'].forEach(t=>
+    document.getElementById('tab-'+t).classList.toggle('hidden', t!==b.dataset.tab));
+});
+
+function amount(it){
+  const r=S.rates;
+  if(it.category==='document') return (it.colorMode==='colour'?r.colour:r.bw)*it.pages*it.copies;
+  if(it.category==='photo_sheet') return it.charge===false?0:r.photoSheet*it.qty;
+  if(it.category==='passport_sheet') return r.passportSheet*it.qty;
+  if(it.category==='id_card') return it.charge===false?0:r.idCard*it.qty;
+  if(it.category==='resume') return r.resume*it.qty;
+  return 0;
+}
+function total(){ return cart.reduce((s,i)=>s+amount(i),0); }
+
+function render(){
+  const box=document.getElementById('cart');
+  document.getElementById('cartEmpty').style.display = cart.length?'none':'block';
+  box.innerHTML = cart.map((it,i)=>{
+    let ctl='';
+    if(it.category==='document'){
+      ctl=`<div class="ctl">
+        <div><label>Rang</label><select onchange="cart[${i}].colorMode=this.value;render()">
+          <option value="bw" ${it.colorMode==='bw'?'selected':''}>Black-White ₹${S.rates.bw}</option>
+          <option value="colour" ${it.colorMode==='colour'?'selected':''}>Colour ₹${S.rates.colour}</option></select></div>
+        <div><label>Page</label><input type="number" min="1" max="1000" value="${it.pages}" onchange="cart[${i}].pages=Math.max(1,+this.value||1);render()"></div>
+        <div><label>Copy</label><input type="number" min="1" max="100" value="${it.copies}" onchange="cart[${i}].copies=Math.max(1,+this.value||1);render()"></div>
+      </div>`;
+    } else if(it.charge!==false && it.category!=='resume'){
+      ctl=`<div class="ctl"><div><label>Sheet / Set</label>
+        <input type="number" min="1" max="100" value="${it.qty}" onchange="cart[${i}].qty=Math.max(1,+this.value||1);render()"></div></div>`;
+    }
+    const prev = it.preview ? `<div class="grid">${it.preview.map(u=>`<img src="${u}">`).join('')}</div>` : '';
+    return `<div class="item"><div class="top">
+      <div class="name">${it.label}</div>
+      <div style="text-align:right"><div class="amt">₹${amount(it)}</div>
+      <button class="del" onclick="removeGroup(${i})">Hatayein</button></div></div>${prev}${ctl}</div>`;
+  }).join('');
+  document.getElementById('totalOut').textContent = '₹'+total();
+  document.getElementById('submitBtn').disabled = cart.length===0;
+  document.getElementById('pwdWrap').classList.toggle('hidden', !lockedPdf);
+}
+// Grouped items (photo sheet / ID) share a group id; removing one removes group
+function removeGroup(i){
+  const g = cart[i].group;
+  cart = g ? cart.filter(x=>x.group!==g) : cart.filter((_,j)=>j!==i);
+  render();
+}
+let groupSeq = 1;
+
+async function pdfInfo(file){
+  // Halki si jaanch: page ginna + password wala hai ya nahi
+  try{
+    const buf = await file.arrayBuffer();
+    const text = new TextDecoder('latin1').decode(buf);
+    const pages = (text.match(/\/Type\s*\/Page[^s]/g)||[]).length;
+    return { pages: pages>0?pages:1, locked: /\/Encrypt\b/.test(text) };
+  }catch{ return {pages:1, locked:false}; }
+}
+
+document.getElementById('docFiles').addEventListener('change', async e=>{
+  for(const f of e.target.files){
+    if(cart.filter(x=>x.file).length>=10){ showErr('Ek order me 10 file se zyada nahi'); break; }
+    let pages=1;
+    if(f.type==='application/pdf'){
+      const info = await pdfInfo(f);
+      pages = info.pages;
+      if(info.locked) lockedPdf = true;
+    }
+    cart.push({category:'document', label:'📄 '+f.name, colorMode:'bw', pages, copies:1, qty:1, charge:true, file:f});
+  }
+  e.target.value=''; render();
+});
+
+let photoSel=[];
+document.getElementById('photoFiles').addEventListener('change', e=>{
+  photoSel=[...e.target.files].slice(0,24);
+  document.getElementById('photoPreview').innerHTML =
+    photoSel.map(f=>`<img src="${URL.createObjectURL(f)}">`).join('');
+});
+function addPhotoSheet(){
+  if(!photoSel.length) return showErr('Pehle photo chunein');
+  const sheets=Math.ceil(photoSel.length/8), g='g'+(groupSeq++);
+  photoSel.forEach((f,idx)=>{
+    cart.push({category:'photo_sheet', group:g,
+      label: idx===0?`🖼️ Photo Sheet (${photoSel.length} photo, ${sheets} sheet)`:'🖼️ '+f.name,
+      qty:sheets, copies:1, pages:1, charge:idx===0, file:f,
+      preview: idx===0?photoSel.slice(0,8).map(x=>URL.createObjectURL(x)):null});
+  });
+  photoSel=[]; document.getElementById('photoFiles').value='';
+  document.getElementById('photoPreview').innerHTML=''; render(); scrollCart();
+}
+
+document.getElementById('passportFile').addEventListener('change', e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const u=URL.createObjectURL(f);
+  document.getElementById('passportPreview').innerHTML = Array(8).fill(`<img src="${u}">`).join('');
+});
+function addPassport(){
+  const f=document.getElementById('passportFile').files[0];
+  if(!f) return showErr('Pehle passport photo chunein');
+  cart.push({category:'passport_sheet', label:'🪪 Passport Photo A4 Sheet',
+    qty:Math.max(1,+document.getElementById('passportQty').value||1),
+    copies:1,pages:1,charge:true,file:f,preview:[URL.createObjectURL(f)]});
+  render(); scrollCart();
+}
+
+['idFront','idBack'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{
+  const a=document.getElementById('idFront').files[0], b=document.getElementById('idBack').files[0];
+  document.getElementById('idPreview').innerHTML =
+    (a?`<img src="${URL.createObjectURL(a)}">`:'')+(b?`<img src="${URL.createObjectURL(b)}">`:'');
+}));
+function addId(){
+  const a=document.getElementById('idFront').files[0], b=document.getElementById('idBack').files[0];
+  if(!a) return showErr('ID ki aage wali photo chunein');
+  const g='g'+(groupSeq++);
+  cart.push({category:'id_card',group:g,label:'💳 ID Card (Aage)',qty:1,copies:1,pages:1,charge:true,file:a});
+  if(b) cart.push({category:'id_card',group:g,label:'💳 ID Card (Peeche)',qty:1,copies:1,pages:1,charge:false,file:b});
+  render(); scrollCart();
+}
+
+function addResume(){
+  const name=document.getElementById('rName').value.trim();
+  if(!name) return showErr('Resume ke liye naam zaroori hai');
+  resumeData={ name, mobile:document.getElementById('rMobile').value.trim(),
+    city:document.getElementById('rCity').value.trim(), education:document.getElementById('rEdu').value.trim(),
+    experience:document.getElementById('rExp').value.trim(), skills:document.getElementById('rSkills').value.trim() };
+  cart = cart.filter(x=>x.category!=='resume');
+  cart.push({category:'resume',label:'📝 Resume — '+name,qty:1,copies:1,pages:1,charge:true,file:null});
+  render(); scrollCart();
+}
+
+function scrollCart(){ document.getElementById('cart').scrollIntoView({behavior:'smooth'}); }
+function showErr(m){
+  const b=document.getElementById('errBox'); b.textContent=m; b.classList.remove('hidden');
+  setTimeout(()=>b.classList.add('hidden'),4000); window.scrollTo({top:0,behavior:'smooth'});
+}
+
+document.querySelectorAll('input[name=pay]').forEach(r=>r.addEventListener('change',()=>{
+  const upi=document.querySelector('input[name=pay]:checked').value==='upi';
+  const n=document.getElementById('upiNote');
+  n.classList.toggle('hidden',!upi);
+  n.innerHTML = upi ? `UPI ID: <b>${S.upiId}</b> par payment karke counter par confirm karein.` : '';
+}));
+
+async function submitOrder(){
+  const btn=document.getElementById('submitBtn');
+  btn.disabled=true; btn.textContent='Bhej rahe hain...';
+  const fd=new FormData();
+  cart.forEach(it=>{ if(it.file) fd.append('files', it.file, it.file.name); });
+  fd.append('items', JSON.stringify(cart.map(({file,preview,group,...rest})=>rest)));
+  fd.append('customerName', document.getElementById('custName').value.trim());
+  fd.append('mobile', document.getElementById('custMobile').value.trim());
+  fd.append('paymentMode', document.querySelector('input[name=pay]:checked').value);
+  fd.append('pdfPassword', document.getElementById('pdfPassword').value);
+  if(resumeData) fd.append('resumeData', JSON.stringify(resumeData));
+  try{
+    const res=await fetch('/api/orders',{method:'POST',body:fd});
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.error||'Order nahi gaya');
+    document.getElementById('orderUI').classList.add('hidden');
+    document.getElementById('bottomBar').classList.add('hidden');
+    document.getElementById('success').classList.remove('hidden');
+    document.getElementById('tokenOut').textContent=data.token;
+    document.getElementById('successDetail').innerHTML =
+      `Kul bill: <b>₹${data.total}</b>` +
+      (data.paymentMode==='upi'
+        ? `<br>UPI ID <b>${data.upiId}</b> par payment karke counter par confirm karein.`
+        : '<br>Payment counter par karein.');
+    window.scrollTo({top:0});
+  }catch(e){
+    showErr(e.message); btn.disabled=false; btn.textContent='Order Bhejein';
+  }
+}
+render();
+</script>
+</body>
+</html>
