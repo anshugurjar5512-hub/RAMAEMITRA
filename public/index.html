@@ -339,10 +339,18 @@ async function submitOrder(){
     document.getElementById('bottomBar').classList.add('hidden');
     document.getElementById('success').classList.remove('hidden');
     document.getElementById('tokenOut').textContent=data.token;
+    const upiLink = data.paymentMode==='upi' && data.upiId
+      ? 'upi://pay?pa=' + encodeURIComponent(data.upiId)
+        + '&pn=' + encodeURIComponent(S.shopName || 'Rama Emitra Service')
+        + '&am=' + encodeURIComponent(data.total)
+        + '&cu=INR&tn=' + encodeURIComponent('Print Order ' + data.token)
+      : '';
     document.getElementById('successDetail').innerHTML =
       `Kul bill: <b>₹${data.total}</b>` +
       (data.paymentMode==='upi'
-        ? `<br>UPI ID <b>${data.upiId}</b> par payment karke counter par confirm karein.`
+        ? `<br>Neeche button dabate hi aapki UPI app (PhonePe/GPay/Paytm) khul jayegi, rakam apne aap bhari hogi.`
+          + (upiLink ? `<br><a href="${upiLink}" style="display:inline-block;margin:12px 0;padding:14px 28px;background:#0b6e4f;color:#fff;border-radius:10px;font-size:18px;font-weight:bold;text-decoration:none;">UPI App se ₹${data.total} Pay Karein</a>` : '')
+          + `<br>Ya UPI ID <b>${data.upiId}</b> par payment karein. Payment ke baad counter par confirm karein.`
         : '<br>Payment counter par karein.');
     window.scrollTo({top:0});
   }catch(e){
